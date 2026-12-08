@@ -363,4 +363,18 @@ graph TD
 2. Diseñar el modelo de datos (ERD) basado en los actores y reglas de negocio.
 3. Diseñar los endpoints de la API REST.
 4. Planificar los sprints de desarrollo por módulo.
+## Decisión del equipo
 
+**Arquitectura seleccionada:** Monolítica modular
+
+**Justificación:**
+- Tiempo disponible: trabajo solo y con tiempo limitado; un servidor y una base de datos bastan para entregar un MVP.
+- Rechazamos microservicios: requieren API Gateway, varias bases de datos y consistencia eventual, lo cual es desproporcionado para UniEvents.
+- No solo capas: los módulos por dominio (auth, events, inscriptions, attendance, reports) separan mejor las responsabilidades.
+- Concurrencia en cupos: aceptamos transacción, bloqueo de fila e índice único (evento_id, usuario_id).
+
+**Ajustes que hicimos a la propuesta de Cline:**
+- Pedimos detallar la separación de módulos y el control de cupos concurrente.
+- Pedimos el detalle de los microservicios y por qué no convienen.
+- Marcamos lista de espera y correo SMTP como opcionales de segunda fase.
+- Detectamos errores de sintaxis en el diagrama Mermaid y pedimos corregirlos.

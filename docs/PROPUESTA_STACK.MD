@@ -409,3 +409,22 @@ graph TD
 4. Configurar variables de entorno (JWT secret, DATABASE_URL, puerto).
 5. Planificar los sprints de desarrollo por módulo.
 
+## Decisión del equipo
+
+| Capa | Tecnología | Por qué |
+|---|---|---|
+| Backend | Node.js + Express 5 | Un solo lenguaje, curva baja |
+| Base de datos | PostgreSQL 17 | Transacciones y SELECT ... FOR UPDATE |
+| ORM | Prisma | Migraciones y $queryRaw para el bloqueo |
+| Frontend | React + Vite | Más recursos disponibles |
+| Seguridad | JWT en cookie httpOnly + bcrypt + RBAC | Estándar |
+| Infraestructura | Docker (solo base de datos y app); sin Kubernetes | Kubernetes no se justifica |
+| Pruebas | Jest + Supertest + Postman | Flujos críticos |
+
+**Alternativas descartadas:** Spring Boot (curva alta), MySQL (PostgreSQL es mejor para este caso), Kubernetes (excesivo).
+
+**Ajustes que hicimos a la propuesta de Cline:**
+- Corregimos el diagrama Mermaid (error de sintaxis).
+- Exigimos hash de contraseñas y pruebas de concurrencia con PostgreSQL, no SQLite.
+- Cambiamos JWT a cookie httpOnly.
+- Actualizamos versiones reales (Express 5, Zod 4, Jest 30).
