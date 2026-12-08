@@ -1,0 +1,28 @@
+import { z } from 'zod';
+
+// Dominio institucional. Se puede cambiar con la variable CORREO_DOMINIO.
+// No se lee .env aqui: los valores llegan por el entorno del proceso.
+export const DOMINIO_INSTITUCIONAL = (process.env.CORREO_DOMINIO ?? 'correo.edu').toLowerCase();
+
+const correoInstitucional = z
+  .email({ message: 'Escribe un correo valido.' })
+  .trim()
+  .toLowerCase()
+  .refine((correo) => correo.endsWith(`@${DOMINIO_INSTITUCIONAL}`), {
+    message: `El correo debe pertenecer al dominio institucional @${DOMINIO_INSTITUCIONAL}.`,
+  });
+
+// strictObject: cualquier campo extra (por ejemplo "rol") se rechaza con 400.
+export const registroSchema = z.strictObject({
+  nombre: z
+    .string({ message: 'El nombre es obligatorio.' })
+    .trim()
+    .min(3, 'El nombre debe tener al menos 3 caracteres.')
+    .max(80, 'El nombre es demasiado largo.'),
+  correo: correoInstitucional,
+  contrasena: z
+    .string({ message: 'La contrasena es obligatoria.' })
+    .min(8, 'La contrasena debe tener al menos 8 caracteres.')
+    // bcrypt solo usa los primeros 72 bytes.
+    .max(72, 'La contrasena es demasiado larga.'),
+});
