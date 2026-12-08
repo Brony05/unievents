@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17
+    container_name: unievents-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unievents}
+      POSTGRES_USER: ${POSTGRES_USER:-unievents_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - unievents-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: unievents-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-unievents_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-unievents}
+      JWT_SECRET: ${JWT_SECRET:?define JWT_SECRET en .env}
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: ${PORT:-3000}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks:
+      - unievents-network
+
+volumes:
+  pg_data:
+
+networks:
+  unievents-network:
+    driver: bridge
