@@ -1,7 +1,3 @@
-Estoy en modo plan y no puedo ejecutar escrituras directas en este momento. A continuación, presento el **PLAN_DESARROLLO.md** completo con todas las correcciones y especificaciones que me solicitaste. Puedes copiar este contenido y guardarlo en tu archivo `PLAN_DESARROLLO.md`.
-
----
-
 # Plan de Desarrollo — UniEvents
 
 Este documento detalla el plan de desarrollo del producto UniEvents, basado en el análisis aprobado, la arquitectura monolítica modular y el stack tecnológico seleccionado (Node.js + Express + PostgreSQL + Prisma + React + JWT + Docker). No contiene código fuente; es una especificación de planificación para revisión y aprobación antes de iniciar el desarrollo.
@@ -18,7 +14,7 @@ Este documento detalla el plan de desarrollo del producto UniEvents, basado en e
 | Módulos (v1) | auth, events, inscriptions, attendance, reports |
 | Módulos (opcional v2) | notifications (SMTP), waiting list |
 | Control de cupos | Transacción ACID, `SELECT ... FOR UPDATE`, índice único (evento_id, usuario_id) |
-| Seguridad | JWT en cookie httpOnly, hash de contraseñas con argon2/bcrypt, RBAC |
+| Seguridad | JWT en cookie httpOnly, hash de contraseñas con bcrypt, RBAC |
 | Validación | Zod (entrada y salida) |
 
 ---
@@ -53,13 +49,13 @@ Este documento detalla el plan de desarrollo del producto UniEvents, basado en e
 | ATT-02 | Consultar asistencia de un evento | ATT-01 | Módulo 6-8, Módulo 8 (frontend) |
 | REP-01 | Reporte de participación personal (alumno) | INSC-01, ATT-01, USR-03 | Módulo 7-8 (frontend) |
 | REP-02 | Reporte global de participación (administrador) | REP-01 | Módulo 7-8 (frontend), Módulo 9 (integración) |
-| FE-01 | Configurar React + Vite y estructura base | CFG-01, CFG-02, Módulo 1-2 | FE-02 a FE-06 |
-| FE-02 | Vistas de autenticación (login y registro) | FE-01, USR-01, USR-02 | FE-03 a FE-06 |
-| FE-03 | Configurar Axios y cliente HTTP | FE-01 | FE-04 a FE-06 |
-| FE-04 | Catálogo y detalle de eventos en frontend | FE-02, EVT-01 | FE-04 a FE-06 (renumerado) |
-| FE-05 | Inscripciones y mis eventos en frontend | FE-03, INSC-01, INSC-02 | FE-05 a FE-06 |
-| FE-05 | Marcar y consultar asistencia (organizador) en frontend | FE-03, ATT-01, ATT-02 | FE-06 |
-| FE-06 | Reportes en frontend | FE-01, REP-01, REP-02 | Módulo 9 (integración) |
+| FE-01 | Configurar React + Vite y estructura base | CFG-01 | FE-02 a FE-07 |
+| FE-02 | Vistas de autenticación (login y registro) | FE-01, USR-01, USR-02 | FE-03 a FE-07 |
+| FE-03 | Configurar Axios y cliente HTTP | FE-01 | FE-04 a FE-07 |
+| FE-04 | Catálogo y detalle de eventos en frontend | FE-02, FE-03, EVT-01 | FE-05 |
+| FE-05 | Inscripciones y mis eventos en frontend | FE-03, INSC-01, INSC-02 | FE-06 |
+| FE-06 | Marcar y consultar asistencia (organizador) en frontend | FE-03, ATT-01, ATT-02 | FE-07 |
+| FE-07 | Reportes en frontend | FE-01, FE-03, REP-01, REP-02 | Módulo 9 (integración) |
 | INT-01 | Conectar frontend con backend (CORS y cookies) | Módulo 1-8 (backend y frontend) | INT-02 |
 | INT-02 | Pruebas de extremo a extremo (end-to-end) | INT-01 | TST-01, TST-02 |
 | TST-01 | Ejecutar suite de pruebas automatizadas | Módulo 1-9 | Entrega final |
@@ -122,7 +118,7 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 **Archivos que deberán crearse o modificarse:**
 - `README.md` (descripción básica del proyecto UniEvents)
-- `.env.example` (DATABASE_URL, JWT_SECRET, PUERTO, etc. sin valores reales)
+- `.env.example` (DATABASE_URL, JWT_SECRET, PORT, etc. sin valores reales)
 
 **Dependencias:** CFG-01.
 
@@ -174,25 +170,29 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 **Identificador:** DB-01
 
-**Descripción:** Instalar Prisma CLI y Prisma Client, configurar el archivo `schema.prisma` con la conexión a PostgreSQL, generar el cliente de Prisma y crear la migración inicial (vacía o con tabla de usuarios si corresponde).
+**Descripción:** Instalar Prisma 7 con PostgreSQL en `backend/`. Prisma 7 exige una versión fija, un archivo `prisma.config.ts` con la URL de la base y un adaptador de driver para crear el cliente. El proyecto usa JavaScript (ESM), por eso el generador es `prisma-client-js` (genera el cliente en `node_modules`, ya compilado). No se crea migración en esta tarea: sin modelos, Prisma no genera ninguna migración; la primera migración se hace en DB-02.
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/prisma/schema.prisma`
-- `backend/prisma/migrations/` (migración inicial)
-- `package.json` (dependencias de Prisma)
+- `backend/package.json` (dependencias y scripts `db:*`)
+- `backend/prisma/schema.prisma` (generador y datasource, sin modelos)
+- `backend/prisma.config.ts` (ruta del esquema y URL de la base)
+- `backend/src/lib/prisma.js` (instancia única con `PrismaPg`)
+- `backend/scripts/db-check.mjs` (prueba de conexión)
 
 **Dependencias:** CFG-01, CFG-02.
 
 **Resultado esperado:** Prisma conectado a PostgreSQL, cliente generado y listo para definir modelos.
 
 **Criterios para considerar terminada la tarea:**
-- `npx prisma generate` ejecuta sin errores.
-- `npx prisma db push` o migración inicial aplica correctamente a PostgreSQL.
-- Se puede consultar la base de datos desde Prisma Client.
+- `npx prisma validate` termina sin errores.
+- `npx prisma generate` genera el cliente sin errores.
+- `npm run db:check` conecta a PostgreSQL y responde `SELECT 1`.
+- `npx prisma migrate status` informa el estado de migraciones sin errores.
 
 **Pruebas que deberá realizarse:**
-- Verificar que el cliente de Prisma se importa y usa sin errores en un script de prueba.
-- Verificar conexión a PostgreSQL desde el contenedor.
+- Ejecutar `npx prisma validate` y `npx prisma generate` en `backend/`.
+- Ejecutar `npm run db:check` y revisar el resultado de la consulta.
+- Revisar que `backend/Dockerfile` use Node 24 (Prisma 7 exige Node `^22.18 || ^24.11 || >=26`).
 
 **Commit sugerido:** `feat: configurar Prisma ORM con PostgreSQL`
 
@@ -260,13 +260,13 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 **Identificador:** USR-01
 
-**Descripción:** Implementar endpoint `POST /auth/register` que reciba correo institucional y contraseña, valide con Zod, hashee la contraseña con argon2/bcrypt, **siempre registre el usuario como alumno** (no acepte rol desde el cliente), y guarde el usuario en la base de datos. **Solo un administrador puede cambiar roles posteriormente.**
+**Descripción:** Implementar endpoint `POST /auth/register` que reciba correo institucional y contraseña, valide con Zod, hashee la contraseña con bcrypt, **siempre registre el usuario como alumno** (no acepte rol desde el cliente), y guarde el usuario en la base de datos. **Solo un administrador puede cambiar roles posteriormente.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/auth/auth.controller.ts`
-- `backend/src/modules/auth/auth.service.ts`
-- `backend/src/modules/auth/auth.routes.ts`
-- `backend/src/modules/auth/auth.dto.ts` (validación Zod, sin campo rol o solo lectura)
+- `backend/src/modules/auth/auth.controller.js`
+- `backend/src/modules/auth/auth.service.js`
+- `backend/src/modules/auth/auth.routes.js`
+- `backend/src/modules/auth/auth.dto.js` (validación Zod, sin campo rol o solo lectura)
 
 **Dependencias:** DB-02.
 
@@ -299,10 +299,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 - `secure`: true solo en producción (en desarrollo local usa HTTP)
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/auth/auth.controller.ts` (agregar login)
-- `backend/src/modules/auth/auth.service.ts` (agregar login)
-- `backend/src/modules/auth/auth.routes.ts` (agregar ruta login)
-- `backend/src/config/jwt.config.ts` (secret, expiración, modo producción/desarrollo)
+- `backend/src/modules/auth/auth.controller.js` (agregar login)
+- `backend/src/modules/auth/auth.service.js` (agregar login)
+- `backend/src/modules/auth/auth.routes.js` (agregar ruta login)
+- `backend/src/config/jwt.config.js` (secret, expiración, modo producción/desarrollo)
 
 **Dependencias:** USR-01.
 
@@ -332,9 +332,9 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar middleware que verifique la cookie JWT, extraiga `userId` y `rol`, y los adjunte a la petición. **Implementar middlewares de rol para restringir rutas: solo alumno/docente/organizador/administrador según sea necesario.** El middleware debe leer el rol del JWT y compararlo con los roles permitidos para cada endpoint.
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/middleware/auth.middleware.ts`
-- `backend/src/middleware/role.middleware.ts`
-- `backend/src/modules/auth/auth.routes.ts` (aplicar middleware)
+- `backend/src/middleware/auth.middleware.js`
+- `backend/src/middleware/role.middleware.js`
+- `backend/src/modules/auth/auth.routes.js` (aplicar middleware)
 
 **Dependencias:** USR-02.
 
@@ -362,9 +362,9 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `GET /auth/profile` (datos del usuario autenticado) y `POST /auth/change-password` (cambiar contraseña autenticado, validando contraseña actual). **Solo un administrador puede cambiar roles posteriormente.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/auth/auth.controller.ts` (agregar profile y change-password)
-- `backend/src/modules/auth/auth.service.ts`
-- `backend/src/modules/auth/auth.routes.ts`
+- `backend/src/modules/auth/auth.controller.js` (agregar profile y change-password)
+- `backend/src/modules/auth/auth.service.js`
+- `backend/src/modules/auth/auth.routes.js`
 
 **Dependencias:** USR-03.
 
@@ -395,10 +395,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `GET /events` (listar eventos publicados con filtros opcionales por tipo, fecha, lugar y estado) y `GET /events/:id` (detalle de un evento). **Acceso público para usuarios autenticados.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/events/event.controller.ts`
-- `backend/src/modules/events/event.service.ts`
-- `backend/src/modules/events/event.routes.ts`
-- `backend/src/modules/events/event.dto.ts` (Zod)
+- `backend/src/modules/events/event.controller.js`
+- `backend/src/modules/events/event.service.js`
+- `backend/src/modules/events/event.routes.js`
+- `backend/src/modules/events/event.dto.js` (Zod)
 
 **Dependencias:** USR-03, DB-02.
 
@@ -425,10 +425,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `POST /events` (crear evento en borrador o publicado), `PUT /events/:id` (editar evento propio), `PATCH /events/:id/cancel` (cancelar evento propio). **Solo organizador del evento o administrador. Quita la palabra "notifica" de la cancelación; solo cambia el estado.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/events/event.controller.ts` (agregar crear, editar, cancelar)
-- `backend/src/modules/events/event.service.ts`
-- `backend/src/modules/events/event.routes.ts`
-- `backend/src/modules/events/event.dto.ts` (Zod para creación y edición)
+- `backend/src/modules/events/event.controller.js` (agregar crear, editar, cancelar)
+- `backend/src/modules/events/event.service.js`
+- `backend/src/modules/events/event.routes.js`
+- `backend/src/modules/events/event.dto.js` (Zod para creación y edición)
 
 **Dependencias:** EVT-01, USR-03.
 
@@ -453,10 +453,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `POST /inscriptions` que permita a un usuario autenticado inscribirse en un evento. **Validar que exista el evento, que esté abierto a inscripciones, que no haya cupos agotados y que el usuario no esté ya inscrito. Usar transacción ACID con `SELECT ... FOR UPDATE` para bloquear la fila del evento y evitar condiciones de carrera.** **Las pruebas de concurrencia se incluyen en esta tarea.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/inscriptions/inscription.controller.ts`
-- `backend/src/modules/inscriptions/inscription.service.ts`
-- `backend/src/modules/inscriptions/inscription.routes.ts`
-- `backend/src/modules/inscriptions/inscription.dto.ts` (Zod)
+- `backend/src/modules/inscriptions/inscription.controller.js`
+- `backend/src/modules/inscriptions/inscription.service.js`
+- `backend/src/modules/inscriptions/inscription.routes.js`
+- `backend/src/modules/inscriptions/inscription.dto.js` (Zod)
 
 **Dependencias:** EVT-01, USR-03, DB-02.
 
@@ -487,9 +487,9 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `DELETE /inscriptions/:id` o `POST /inscriptions/:id/cancel` que permita al usuario cancelar su propia inscripción, liberando el cupo. **Validar que el usuario sea el propietario de la inscripción.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/inscriptions/inscription.controller.ts` (agregar cancelar)
-- `backend/src/modules/inscriptions/inscription.service.ts`
-- `backend/src/modules/inscriptions/inscription.routes.ts`
+- `backend/src/modules/inscriptions/inscription.controller.js` (agregar cancelar)
+- `backend/src/modules/inscriptions/inscription.service.js`
+- `backend/src/modules/inscriptions/inscription.routes.js`
 
 **Dependencias:** INSC-01.
 
@@ -518,10 +518,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `POST /attendance` o `PATCH /attendance/:inscriptionId` que permita al organizador del evento (o administrador) marcar si un inscrito asistió o no. **Registrar fecha y hora del marcaje. Solo antes de que el evento cierre o plazo definido.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/attendance/attendance.controller.ts`
-- `backend/src/modules/attendance/attendance.service.ts`
-- `backend/src/modules/attendance/attendance.routes.ts`
-- `backend/src/modules/attendance/attendance.dto.ts` (Zod)
+- `backend/src/modules/attendance/attendance.controller.js`
+- `backend/src/modules/attendance/attendance.service.js`
+- `backend/src/modules/attendance/attendance.routes.js`
+- `backend/src/modules/attendance/attendance.dto.js` (Zod)
 
 **Dependencias:** INSC-01, USR-03.
 
@@ -549,9 +549,9 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `GET /events/:id/attendance` que liste inscritos y su estado de asistencia (asistió / no asistido / pendiente) para un evento. **Acceso restringido al organizador, docente supervisor o administrador.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/attendance/attendance.controller.ts` (agregar listar)
-- `backend/src/modules/attendance/attendance.service.ts`
-- `backend/src/modules/attendance/attendance.routes.ts`
+- `backend/src/modules/attendance/attendance.controller.js` (agregar listar)
+- `backend/src/modules/attendance/attendance.service.js`
+- `backend/src/modules/attendance/attendance.routes.js`
 
 **Dependencias:** ATT-01.
 
@@ -579,9 +579,9 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `GET /reports/my-participation` que devuelva al usuario autenticado su historial de eventos inscritos y asistidos (estado de asistencia por evento).
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/reports/report.controller.ts`
-- `backend/src/modules/reports/report.service.ts`
-- `backend/src/modules/reports/report.routes.ts`
+- `backend/src/modules/reports/report.controller.js`
+- `backend/src/modules/reports/report.service.js`
+- `backend/src/modules/reports/report.routes.js`
 
 **Dependencias:** INSC-01, ATT-01, USR-03.
 
@@ -606,10 +606,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar `GET /reports/global` que devuelva métricas globales: total de eventos, total de inscritos, total de asistidos, tasa de asistencia, eventos más populares. **Solo administrador. Usar pdfkit para la generación de PDFs.** **Definir en esta tarea qué reportes puede ver el organizador y el docente revisando matriz_actores.md.**
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/modules/reports/report.controller.ts` (agregar global y exportación)
-- `backend/src/modules/reports/report.service.ts`
-- `backend/src/modules/reports/report.routes.ts`
-- `backend/src/modules/reports/report.export.ts` (utilidades pdfkit y json2csv para CSV)
+- `backend/src/modules/reports/report.controller.js` (agregar global y exportación)
+- `backend/src/modules/reports/report.service.js`
+- `backend/src/modules/reports/report.routes.js`
+- `backend/src/modules/reports/report.export.js` (utilidades pdfkit y json2csv para CSV)
 
 **Dependencias:** REP-01.
 
@@ -637,17 +637,17 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 **Identificador:** FE-01
 
-**Descripción:** Crear la aplicación frontend con React + Vite, configurar rutas básicas (React Router), y definir estructura de carpetas por módulos (auth, events, inscriptions, attendance, reports). **Solo archivos esenciales para comenzar el desarrollo frontend.**
+**Descripción:** Crear la aplicación frontend con React + Vite, configurar rutas básicas (React Router), y definir estructura de carpetas por módulos (auth, events, inscriptions, attendance, reports). **Solo archivos esenciales para comenzar el desarrollo frontend.** El proyecto usa JavaScript (no TypeScript), igual que el backend.
 
 **Archivos que deberán crearse o modificarse:**
 - `frontend/package.json`
-- `frontend/vite.config.ts`
-- `frontend/src/main.tsx`
-- `frontend/src/App.tsx`
+- `frontend/vite.config.js`
+- `frontend/src/main.jsx`
+- `frontend/src/App.jsx`
 - `frontend/src/routes/`
 - `frontend/src/pages/` (estructura base)
 
-**Dependencias:** CFG-01, CFG-02.
+**Dependencias:** CFG-01.
 
 **Resultado esperado:** Aplicación frontend lista con enrutamiento básico.
 
@@ -669,10 +669,10 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar páginas de registro y login con formularios validados con Zod (compartido con backend o duplicado en frontend), manejo de errores y redirección tras autenticación exitosa.
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/pages/Login.tsx`
-- `frontend/src/pages/Register.tsx`
+- `frontend/src/pages/Login.jsx`
+- `frontend/src/pages/Register.jsx`
 - `frontend/src/components/auth/`
-- `frontend/src/lib/validation.ts` (esquemas Zod compartidos o duplicados)
+- `frontend/src/lib/validation.js` (esquemas Zod compartidos o duplicados)
 
 **Dependencias:** FE-01, USR-01, USR-02.
 
@@ -700,7 +700,7 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Configurar Axios con interceptores para enviar cookies httpOnly y conectar con la API del backend.
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/api/axiosInstance.ts`
+- `frontend/src/api/axiosInstance.js`
 
 **Dependencias:** FE-01.
 
@@ -724,8 +724,8 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar página de listado de eventos con filtros (tipo, fecha, lugar) y página de detalle de evento con botón de inscripción si hay cupos.
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/pages/EventsList.tsx`
-- `frontend/src/pages/EventDetail.tsx`
+- `frontend/src/pages/EventsList.jsx`
+- `frontend/src/pages/EventDetail.jsx`
 - `frontend/src/components/events/`
 
 **Dependencias:** FE-02, EVT-01.
@@ -754,7 +754,7 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Implementar flujo de inscripción desde el detalle del evento, vista de "Mis inscripciones" con historial y botón de cancelar inscripción propia.
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/pages/MyInscriptions.tsx`
+- `frontend/src/pages/MyInscriptions.jsx`
 - `frontend/src/components/inscriptions/`
 
 **Dependencias:** FE-03, INSC-01, INSC-02.
@@ -776,14 +776,14 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 ---
 
-### Tarea FE-05: Marcar y consultar asistencia (organizador) en frontend
+### Tarea FE-06: Marcar y consultar asistencia (organizador) en frontend
 
-**Identificador:** FE-05
+**Identificador:** FE-06
 
 **Descripción:** Implementar vista para que el organizador vea la lista de inscritos de sus eventos y marque asistencia (asistió / no asistido).
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/pages/EventAttendance.tsx`
+- `frontend/src/pages/EventAttendance.jsx`
 - `frontend/src/components/attendance/`
 
 **Dependencias:** FE-03, ATT-01, ATT-02.
@@ -803,15 +803,15 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 
 ---
 
-### Tarea FE-06: Reportes en frontend
+### Tarea FE-07: Reportes en frontend
 
-**Identificador:** FE-06
+**Identificador:** FE-07
 
 **Descripción:** Implementar vista de reportes personales (mi participación) y globales (administrador) con descarga de CSV/PDF.
 
 **Archivos que deberán crearse o modificarse:**
-- `frontend/src/pages/MyReports.tsx`
-- `frontend/src/pages/GlobalReports.tsx`
+- `frontend/src/pages/MyReports.jsx`
+- `frontend/src/pages/GlobalReports.jsx`
 - `frontend/src/components/reports/`
 
 **Dependencias:** FE-01, REP-01, REP-02.
@@ -840,18 +840,13 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Configurar CORS en el backend para aceptar peticiones del frontend, asegurar que las cookies httpOnly se envíen y reciban correctamente entre dominios (localhost o producción), y definir variables de entorno para producción. **.env (frontend y backend) con URLs de producción (sin credenciales reales)**.
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/config/cors.config.ts`
+- `backend/src/config/cors.config.js`
 - `backend/src/app.ts` o `server.ts` (aplicar CORS)
 - `.env` (frontend y backend) con URLs de producción (valores de ejemplo, sin credenciales reales)
 
-**Dependencias:** Todos los módulos de backend (1-7) y FE-01 a FE-06.
+**Dependencias:** Todos los módulos de backend (1-7) y FE-01 a FE-07.
 
 **Resultado esperado:** Frontend y backend se comunican correctamente con autenticación por cookies.
-
-**Criterios para considerar terminada la tarea:**
-- Peticiones del frontend al backend incluyen cookies.
-- Backend responde con `Access-Control-Allow-Credentials: true`.
-- No hay errores de CORS en el navegador.
 
 **Criterios para considerar terminada la tarea:**
 - Peticiones del frontend al backend incluyen cookies.
@@ -901,7 +896,7 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 **Descripción:** Ejecutar todas las pruebas unitarias y de integración (Jest + Supertest) y reportar cobertura. Corregir fallos críticos antes de la entrega.
 
 **Archivos que deberán crearse o modificarse:**
-- `backend/src/**/*.test.ts` (archivos de prueba por módulo)
+- `backend/src/**/*.test.js` (archivos de prueba por módulo)
 - `package.json` (script test)
 
 **Dependencias:** Todas las tareas anteriores.
@@ -972,8 +967,8 @@ El control de cupos concurrente se probará en el backend durante el Módulo 5 (
 | FE-03 | Configurar Axios y cliente HTTP | `feat: configurar Axios y cliente HTTP con cookies` |
 | FE-04 | Catálogo y detalle de eventos en frontend | `feat: catálogo y detalle de eventos en frontend` |
 | FE-05 | Inscripciones y mis eventos en frontend | `feat: inscripciones y mis eventos en frontend` |
-| FE-05 | Marcar y consultar asistencia (organizador) en frontend | `feat: marcar asistencia en frontend` |
-| FE-06 | Reportes en frontend | `feat: reportes en frontend` |
+| FE-06 | Marcar y consultar asistencia (organizador) en frontend | `feat: marcar asistencia en frontend` |
+| FE-07 | Reportes en frontend | `feat: reportes en frontend` |
 | INT-01 | Conectar frontend con backend (CORS y cookies) | `feat: integración frontend-backend con CORS y cookies` |
 | INT-02 | Pruebas de extremo a extremo (end-to-end) | `feat: pruebas de integración end-to-end completadas` |
 | TST-01 | Ejecutar suite de pruebas automatizadas | `test: suite de pruebas automatizadas completada` |
