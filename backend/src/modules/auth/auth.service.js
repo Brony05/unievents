@@ -1,7 +1,9 @@
 import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../lib/http-error.js';
+import { JWT_EXPIRACION, obtenerSecreto } from '../../config/jwt.config.js';
 
 const COSTO_BCRYPT = 10;
 
@@ -37,4 +39,43 @@ export async function registrarUsuario({ nombre, correo, contrasena }) {
     }
     throw error;
   }
+}
+
+// Comprueba las credenciales y devuelve el usuario publico.
+export async function validarCredenciales({ correo, contrasena }) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { correo },
+    select: { ...CAMPOS_PUBLICOS, passwordHash: true },
+  });
+
+  // Mismo mensaje para correo inexistente y contrasena incorrecta,
+  // para no revelar si una cuenta existe.
+  const credencialesInvalidas = new HttpError(401, 'Correo o contrasena incorrectos.');
+
+  if (!usuario) {
+    throw credencialesInvalidas;
+  }
+
+  const coincide = await bcrypt.compare(contrasena, usuario.passwordHash);
+  if (!coincide) {
+    throw credencialesInvalidas;
+  }
+
+  if (!usuario.activo) {
+    throw new HttpError(403, 'La cuenta esta desactivada.');
+  }
+
+  const { passwordHash, ...publico } = usuario;
+  return publico;
+}
+
+// Valida credenciales y firma el JWT con userId y rol.
+export async function iniciarSesion(datos) {
+  const usuario = await validarCredenciales(datos);
+
+  const token = jwt.sign({ userId: usuario.id, rol: usuario.rol }, obtenerSecreto(), {
+    expiresIn: JWT_EXPIRACION,
+  });
+
+  return { usuario, token };
 }

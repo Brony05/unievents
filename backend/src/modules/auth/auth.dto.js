@@ -12,6 +12,15 @@ const correoInstitucional = z
     message: `El correo debe pertenecer al dominio institucional @${DOMINIO_INSTITUCIONAL}.`,
   });
 
+// En el login no se exige el dominio: solo se comprueban las credenciales.
+export const loginSchema = z.strictObject({
+  correo: z
+    .email({ message: 'Escribe un correo valido.' })
+    .trim()
+    .toLowerCase(),
+  contrasena: z.string({ message: 'La contrasena es obligatoria.' }).min(1, 'La contrasena es obligatoria.'),
+});
+
 // strictObject: cualquier campo extra (por ejemplo "rol") se rechaza con 400.
 export const registroSchema = z.strictObject({
   nombre: z
