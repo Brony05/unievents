@@ -1,0 +1,118 @@
+// Esquema de Prisma para UniEvents.
+// En Prisma 7 la URL de conexion se define en prisma.config.ts, no aqui.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ALUMNO
+  DOCENTE
+  ORGANIZADOR
+  ADMINISTRADOR
+}
+
+enum TipoEvento {
+  ACADEMICO
+  CULTURAL
+  DEPORTIVO
+  TECNOLOGIA
+}
+
+enum EstadoEvento {
+  BORRADOR
+  PUBLICADO
+  CANCELADO
+}
+
+enum EstadoInscripcion {
+  ACTIVA
+  CANCELADA
+}
+
+model Usuario {
+  id           String  @id @default(cuid())
+  correo       String  @unique
+  nombre       String
+  passwordHash String
+  rol          Rol     @default(ALUMNO)
+  activo       Boolean @default(true)
+
+  eventosOrganizados     Evento[]
+  inscripciones          Inscripcion[]
+  asistenciasRegistradas Asistencia[]  @relation("AsistenciaRegistradaPor")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+model Evento {
+  id          String       @id @default(cuid())
+  titulo      String
+  descripcion String
+  tipo        TipoEvento
+  fecha       DateTime
+  horaInicio  String
+  horaFin     String
+  lugar       String
+  cupo        Int
+  estado      EstadoEvento @default(PUBLICADO)
+
+  organizadorId String
+  organizador   Usuario @relation(fields: [organizadorId], references: [id], onDelete: Restrict)
+
+  inscripciones Inscripcion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fecha])
+  @@map("eventos")
+}
+
+model Inscripcion {
+  id     String            @id @default(cuid())
+  estado EstadoInscripcion @default(ACTIVA)
+
+  eventoId String
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  fechaInscripcion DateTime @default(now())
+
+  asistencia Asistencia?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Una sola inscripcion por usuario y evento.
+  @@unique([eventoId, usuarioId])
+  @@index([usuarioId])
+  @@map("inscripciones")
+}
+
+model Asistencia {
+  id            String   @id @default(cuid())
+  asistio       Boolean  @default(false)
+  fechaRegistro DateTime @default(now())
+
+  // Una sola asistencia por inscripcion.
+  inscripcionId String      @unique
+  inscripcion   Inscripcion @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+
+  registradoPorId String
+  registradoPor   Usuario @relation("AsistenciaRegistradaPor", fields: [registradoPorId], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("asistencias")
+}
