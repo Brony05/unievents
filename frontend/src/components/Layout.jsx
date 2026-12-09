@@ -6,6 +6,7 @@ import { ROLES } from '../data/mockData.js';
 const enlaces = [
   { a: '/', texto: 'Eventos' },
   { a: '/mis-inscripciones', texto: 'Mis inscripciones', conSesion: true },
+  { a: '/eventos/nuevo', texto: 'Crear evento', roles: ['organizador', 'administrador'] },
   { a: '/asistencia', texto: 'Asistencia', roles: ['organizador', 'administrador'] },
   { a: '/reportes', texto: 'Mis reportes', conSesion: true },
   { a: '/reportes/global', texto: 'Reportes globales', roles: ['administrador'] },

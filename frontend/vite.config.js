@@ -6,5 +6,13 @@ export default defineConfig({
   server: {
     port: 5173,
     host: '127.0.0.1',
+    // Las peticiones a /api van al backend: mismas cookies y sin CORS.
+    proxy: {
+      '/api': {
+        target: 'http://127.0.0.1:3000',
+        changeOrigin: false,
+        rewrite: (ruta) => ruta.replace(/^\/api/, ''),
+      },
+    },
   },
 });

@@ -5,6 +5,7 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import EventsList from './pages/EventsList.jsx';
 import EventDetail from './pages/EventDetail.jsx';
+import CreateEvent from './pages/CreateEvent.jsx';
 import MyInscriptions from './pages/MyInscriptions.jsx';
 import EventAttendance from './pages/EventAttendance.jsx';
 import MyReports from './pages/MyReports.jsx';
@@ -19,6 +20,14 @@ export default function App() {
 
       <Route element={<Layout />}>
         <Route index element={<EventsList />} />
+        <Route
+          path="eventos/nuevo"
+          element={
+            <RutaProtegida roles={['organizador', 'administrador']}>
+              <CreateEvent />
+            </RutaProtegida>
+          }
+        />
         <Route path="eventos/:id" element={<EventDetail />} />
         <Route
           path="mis-inscripciones"
