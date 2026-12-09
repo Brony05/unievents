@@ -21,7 +21,7 @@ app.use((req, res) => {
 });
 
 // Manejador de errores. Express 5 envia aqui los errores de funciones async.
-app.use((error, req, res, next) => {
+export function manejarErrores(error, req, res, next) {
   if (error instanceof ZodError) {
     const detalles = {};
     for (const problema of error.issues) {
@@ -43,4 +43,6 @@ app.use((error, req, res, next) => {
 
   console.error('ERROR_NO_CONTROLADO', error);
   return res.status(500).json({ error: { mensaje: 'Error interno del servidor.' } });
-});
+}
+
+app.use(manejarErrores);
