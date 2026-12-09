@@ -5,7 +5,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { eventRouter } from './modules/events/event.routes.js';
 import { inscriptionRouter } from './modules/inscriptions/inscription.routes.js';
 import { attendanceRouter } from './modules/attendance/attendance.routes.js';
-import { HttpError } from './lib/http-error.js';
+import { reportRouter } from './modules/reports/report.routes.js';import { HttpError } from './lib/http-error.js';
 
 export const app = express();
 
@@ -20,6 +20,7 @@ app.use('/auth', authRouter);
 app.use('/events', eventRouter);
 app.use('/inscriptions', inscriptionRouter);
 app.use('/attendance', attendanceRouter);
+app.use('/reports', reportRouter);
 
 // Ruta no encontrada.
 app.use((req, res) => {
