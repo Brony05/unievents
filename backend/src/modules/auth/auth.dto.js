@@ -35,3 +35,21 @@ export const registroSchema = z.strictObject({
     // bcrypt solo usa los primeros 72 bytes.
     .max(72, 'La contrasena es demasiado larga.'),
 });
+
+export const ROLES_VALIDOS = ['ALUMNO', 'DOCENTE', 'ORGANIZADOR', 'ADMINISTRADOR'];
+
+export const cambioContrasenaSchema = z.strictObject({
+  contrasenaActual: z
+    .string({ message: 'La contrasena actual es obligatoria.' })
+    .min(1, 'La contrasena actual es obligatoria.'),
+  contrasenaNueva: z
+    .string({ message: 'La contrasena nueva es obligatoria.' })
+    .min(8, 'La contrasena nueva debe tener al menos 8 caracteres.')
+    .max(72, 'La contrasena nueva es demasiado larga.'),
+});
+
+export const cambioRolSchema = z.strictObject({
+  rol: z.enum(ROLES_VALIDOS, {
+    message: `El rol debe ser uno de: ${ROLES_VALIDOS.join(', ')}.`,
+  }),
+});

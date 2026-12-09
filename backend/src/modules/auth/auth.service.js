@@ -79,3 +79,55 @@ export async function iniciarSesion(datos) {
 
   return { usuario, token };
 }
+
+export async function obtenerPerfil(usuarioId) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    select: CAMPOS_PUBLICOS,
+  });
+
+  if (!usuario) {
+    throw new HttpError(404, 'Usuario no encontrado.');
+  }
+
+  return usuario;
+}
+
+export async function cambiarContrasena(usuarioId, { contrasenaActual, contrasenaNueva }) {
+  const usuario = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
+    select: { id: true, passwordHash: true },
+  });
+
+  if (!usuario) {
+    throw new HttpError(404, 'Usuario no encontrado.');
+  }
+
+  const coincide = await bcrypt.compare(contrasenaActual, usuario.passwordHash);
+  if (!coincide) {
+    throw new HttpError(400, 'La contrasena actual es incorrecta.');
+  }
+
+  const passwordHash = await bcrypt.hash(contrasenaNueva, COSTO_BCRYPT);
+
+  await prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { passwordHash },
+  });
+
+  return { mensaje: 'Contrasena actualizada.' };
+}
+
+export async function cambiarRol(usuarioId, rol) {
+  const usuario = await prisma.usuario.findUnique({ where: { id: usuarioId }, select: { id: true } });
+
+  if (!usuario) {
+    throw new HttpError(404, 'Usuario no encontrado.');
+  }
+
+  return prisma.usuario.update({
+    where: { id: usuarioId },
+    data: { rol },
+    select: CAMPOS_PUBLICOS,
+  });
+}
