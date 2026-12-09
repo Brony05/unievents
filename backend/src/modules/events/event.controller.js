@@ -1,5 +1,11 @@
-import { listadoEventosSchema } from './event.dto.js';
-import { listarEventos, obtenerEvento } from './event.service.js';
+import { crearEventoSchema, editarEventoSchema, listadoEventosSchema } from './event.dto.js';
+import {
+  cancelarEvento,
+  crearEvento,
+  editarEvento,
+  listarEventos,
+  obtenerEvento,
+} from './event.service.js';
 import { HttpError } from '../../lib/http-error.js';
 
 const ROLES_CON_ESTADOS = ['ORGANIZADOR', 'ADMINISTRADOR'];
@@ -19,6 +25,26 @@ export async function listar(req, res) {
 
 export async function detalle(req, res) {
   const evento = await obtenerEvento(req.params.id);
+
+  res.json({ evento });
+}
+
+export async function crear(req, res) {
+  const datos = crearEventoSchema.parse(req.body);
+  const evento = await crearEvento(datos, req.user.userId);
+
+  res.status(201).json({ evento });
+}
+
+export async function editar(req, res) {
+  const datos = editarEventoSchema.parse(req.body);
+  const evento = await editarEvento(req.params.id, datos, req.user);
+
+  res.json({ evento });
+}
+
+export async function cancelar(req, res) {
+  const evento = await cancelarEvento(req.params.id, req.user);
 
   res.json({ evento });
 }
