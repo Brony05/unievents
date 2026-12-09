@@ -10,6 +10,33 @@ const CAMPOS_INSCRIPCION = {
   usuario: { select: { id: true, nombre: true, correo: true } },
 };
 
+export async function cancelarInscripcion(inscripcionId, usuarioId) {
+  const inscripcion = await prisma.inscripcion.findUnique({
+    where: { id: inscripcionId },
+    select: { id: true, usuarioId: true, estado: true },
+  });
+
+  if (!inscripcion) {
+    throw new HttpError(404, 'Inscripcion no encontrada.');
+  }
+
+  // Solo el dueno de la inscripcion puede cancelarla.
+  if (inscripcion.usuarioId !== usuarioId) {
+    throw new HttpError(403, 'Solo puedes cancelar tus propias inscripciones.');
+  }
+
+  if (inscripcion.estado === 'CANCELADA') {
+    throw new HttpError(400, 'La inscripcion ya esta cancelada.');
+  }
+
+  // El cupo queda libre: el conteo usa solo inscripciones ACTIVA.
+  return prisma.inscripcion.update({
+    where: { id: inscripcionId },
+    data: { estado: 'CANCELADA' },
+    select: CAMPOS_INSCRIPCION,
+  });
+}
+
 export async function inscribirUsuario(usuarioId, eventoId) {
   return prisma.$transaction(async (tx) => {
     // Bloquea la fila del evento hasta que termine la transaccion.
