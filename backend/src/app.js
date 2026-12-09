@@ -2,6 +2,7 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import { ZodError } from 'zod';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { eventRouter } from './modules/events/event.routes.js';
 import { HttpError } from './lib/http-error.js';
 
 export const app = express();
@@ -14,6 +15,7 @@ app.get('/health', (req, res) => {
 });
 
 app.use('/auth', authRouter);
+app.use('/events', eventRouter);
 
 // Ruta no encontrada.
 app.use((req, res) => {
